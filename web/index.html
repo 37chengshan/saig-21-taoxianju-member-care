@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>陶仙居鱼籽炸酱面 · 掌柜工作台</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23C8102E'/%3E%3Cpath d='M7 15h18a8 8 0 0 1-16 0z' fill='%23ffffff'/%3E%3Cpath d='M11 9l8 4M11 12l8-3' stroke='%23ffffff' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var urlTheme = q.get('theme');
+      var saved = null;
+      try { saved = localStorage.getItem('txj_theme'); } catch (_) {}
+      var theme = (urlTheme === 'dark' || urlTheme === 'light') ? urlTheme : (saved === 'dark' ? 'dark' : 'light');
+      document.documentElement.dataset.theme = theme;
+      if (location.pathname === '/m' || q.get('view') === 'mobile') {
+        document.documentElement.classList.add('is-mobile-route');
+      } else if (localStorage.getItem('txj_sb_collapsed') === '1') {
+        document.documentElement.classList.add('sb-init-collapsed');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell admin-layout" id="app-shell">
+    <!-- 桌面端可折叠单脊线左侧边栏（spineCenterX = 26px，/m 移动顾客端自动物理隐藏） -->
+    <aside class="sidebar admin-only" id="admin-sidebar" aria-label="门店主导航">
+      <div class="sb-head">
+        <span class="sb-brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 12h16a7 7 0 0 1-14 0z"></path>
+            <path d="M8 19h8M7 8c0-1.5 1-2.5 1-4M12 8c0-1.5 1-2.5 1-4M17 8c0-1.5 1-2.5 1-4"></path>
+          </svg>
+        </span>
+        <div class="sb-brand-text">
+          <div class="sb-brand-title">陶仙居鱼籽炸酱面</div>
+          <div class="sb-brand-sub">黎黄陂路直营店</div>
+        </div>
+      </div>
+
+      <nav class="sb-nav" role="tablist" aria-label="掌柜工作台页面">
+        <button type="button" class="sb-item active" data-tab="overview" role="tab" aria-selected="true" title="今日经营总览" aria-label="今日经营总览">
+          <span class="sb-ic sb-ic-overview" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="8" rx="1.5"></rect>
+              <rect x="14" y="3" width="7" height="5" rx="1.5"></rect>
+              <rect x="14" y="12" width="7" height="9" rx="1.5"></rect>
+              <rect x="3" y="15" width="7" height="6" rx="1.5"></rect>
+            </svg>
+          </span>
+          <span class="sb-label">经营总览</span>
+        </button>
+
+        <button type="button" class="sb-item" data-tab="kitchen" role="tab" aria-selected="false" title="后厨实时接单队列" aria-label="后厨实时接单队列">
+          <span class="sb-ic sb-ic-kitchen" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 17h16"></path>
+              <path d="M6 17a6 6 0 0 1 12 0"></path>
+              <path d="M12 7v4"></path>
+              <path d="M10 7h4"></path>
+            </svg>
+            <i class="sb-dot" id="sb-kitchen-dot" hidden></i>
+          </span>
+          <span class="sb-label">后厨接单</span>
+          <span class="sb-badge" id="sb-kitchen-count" hidden>0</span>
+        </button>
+
+        <button type="button" class="sb-item" data-tab="menu" role="tab" aria-selected="false" title="菜单改价与售罄管理" aria-label="菜单改价与售罄管理">
+          <span class="sb-ic sb-ic-menu" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 6h16M4 12h16M4 18h10"></path>
+              <circle cx="19" cy="18" r="2"></circle>
+            </svg>
+          </span>
+          <span class="sb-label">菜单改价</span>
+        </button>
+
+        <button type="button" class="sb-item" data-tab="ledger" role="tab" aria-selected="false" title="语音记账与智能备料" aria-label="语音记账与智能备料">
+          <span class="sb-ic sb-ic-ledger" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 4h14v16l-3-2-4 2-4-2-3 2V4z"></path>
+              <path d="M9 9h6M9 13h4"></path>
+            </svg>
+          </span>
+          <span class="sb-label">记账备料</span>
+        </button>
+
+        <button type="button" class="sb-item" data-tab="members" role="tab" aria-selected="false" title="熟客会员与合规提醒" aria-label="熟客会员与合规提醒">
+          <span class="sb-ic sb-ic-members" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="9" cy="8" r="3.5"></circle>
+              <path d="M3 19a6 6 0 0 1 12 0"></path>
+              <path d="M16.5 6.5a2.8 2.8 0 0 1 0 5.4"></path>
+              <path d="M17.5 14.5a4.5 4.5 0 0 1 3.5 4.5"></path>
+            </svg>
+          </span>
+          <span class="sb-label">熟客会员</span>
+        </button>
+      </nav>
+
+      <div class="sb-footer">
+        <button type="button" class="sb-item sb-toggle-btn" id="btn-sb-toggle" aria-expanded="true" title="折叠或展开侧边栏 (⌘B)" aria-label="折叠或展开侧边栏">
+          <span class="sb-ic" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+              <path d="M9 4v16"></path>
+            </svg>
+          </span>
+          <span class="sb-label">收起侧栏</span>
+          <span class="sb-kbd">⌘B</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="admin-main">
+      <!-- 清爽单行页头（零重复 Tab、去解释性副标题、含一键明暗主题切换） -->
+      <header class="topbar admin-only">
+        <div class="page-head-info">
+          <h1 class="page-title" id="page-title">今日经营总览</h1>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="status-dot-ok" id="sse-status">推单在线</span>
+          <a class="btn-ghost btn-sm" href="/m?table=A03" target="_blank" rel="noopener">A03 扫码端 ↗</a>
+          <button type="button" class="btn-ghost btn-sm" id="btn-elder-mode-top" aria-pressed="false">大字版</button>
+          <button type="button" class="btn-ghost btn-sm theme-toggle-btn" id="btn-theme-toggle" title="切换明暗主题" aria-label="切换明暗主题">
+            <svg class="ic-moon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg class="ic-sun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="main-content">
+        <div id="error-banner" class="error-banner" role="alert" hidden>
+          <span id="error-text"></span>
+          <button type="button" class="btn-ghost btn-sm" id="btn-close-error">关闭</button>
+        </div>
+
+        <!-- ===================== 页面 1: 今日经营总览 (overview) ===================== -->
+        <main id="panel-overview" class="panel active">
+          <section class="kpi-grid-4">
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">今日实收</span>
+                <span class="kpi-pill" id="ov-revenue-pill">当日</span>
+              </div>
+              <strong class="kpi-val brand-ink" id="ov-revenue">¥0.00</strong>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">今日订单</span>
+                <span class="kpi-pill" id="ov-orders-sub">堂食 0 · 打包 0</span>
+              </div>
+              <strong class="kpi-val" id="ov-orders">0</strong>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">后厨待出餐</span>
+                <span class="kpi-pill" id="ov-pending-sub">待接 0 · 制作 0</span>
+              </div>
+              <strong class="kpi-val amber-ink" id="ov-pending">0</strong>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">熟客复购率</span>
+                <span class="kpi-pill" id="ov-repurchase-sub">0/0 人</span>
+              </div>
+              <strong class="kpi-val ok-ink" id="ov-repurchase">0%</strong>
+            </div>
+          </section>
+
+          <section class="split-overview">
+            <div class="ov-left-col">
+              <div class="surface">
+                <div class="surface-head">
+                  <h2>近 7 日收支可视化</h2>
+                  <div class="ov-legend">
+                    <span class="ov-leg-item"><i class="leg-dot leg-inc"></i>营收</span>
+                    <span class="ov-leg-item"><i class="leg-dot leg-exp"></i>支出</span>
+                    <button type="button" class="btn-ghost btn-sm" data-goto-tab="ledger">账本 →</button>
+                  </div>
+                </div>
+                <div id="ov-trend-chart" class="ov-svg-chart"></div>
+              </div>
+
+              <div class="surface">
+                <div class="surface-head">
+                  <h2>热销菜品实景榜</h2>
+                  <button type="button" class="btn-ghost btn-sm" data-goto-tab="menu">改价 →</button>
+                </div>
+                <div id="ov-hot-dishes" class="ov-dish-grid"></div>
+              </div>
+            </div>
+
+            <div class="ov-right-col">
+              <div class="surface">
+                <div class="surface-head">
+                  <h2>实时后厨订单</h2>
+                  <button type="button" class="btn-ghost btn-sm" data-goto-tab="kitchen">队列 →</button>
+                </div>
+                <div id="ov-recent-orders" class="ov-order-list"></div>
+              </div>
+
+              <div class="surface">
+                <div class="surface-head">
+                  <h2>快捷语音记账</h2>
+                  <button type="button" class="btn-ghost btn-sm" data-goto-tab="ledger">完整账本 →</button>
+                </div>
+                <form id="ov-quick-voice-form" class="ov-quick-voice">
+                  <input id="ov-quick-voice-input" type="text" placeholder="卖招牌面 3 碗 54 元" aria-label="快捷语音记账输入" />
+                  <button type="submit" class="btn-brand-line btn-sm">记账</button>
+                </form>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        <!-- ===================== 页面 2: 后厨实时接单队列 (kitchen) ===================== -->
+        <main id="panel-kitchen" class="panel">
+          <div class="surface">
+            <div class="surface-head">
+              <div class="filter-pills" id="kitchen-filters" role="group" aria-label="订单状态筛选">
+                <button type="button" class="filter-pill active" data-kfilter="all">全部 <span id="kf-all">0</span></button>
+                <button type="button" class="filter-pill" data-kfilter="pending">待接单 <span id="kf-pending">0</span></button>
+                <button type="button" class="filter-pill" data-kfilter="processing">制作中 <span id="kf-processing">0</span></button>
+                <button type="button" class="filter-pill" data-kfilter="completed">已出餐 <span id="kf-completed">0</span></button>
+              </div>
+              <div class="head-actions">
+                <a class="btn-ghost btn-sm" href="/m?table=A03" target="_blank" rel="noopener">扫码下单测试 ↗</a>
+                <button type="button" class="btn-ghost btn-sm" id="btn-refresh-orders">刷新队列</button>
+              </div>
+            </div>
+            <div id="kitchen-orders" class="kitchen-list"></div>
+            <div id="kitchen-pager" class="pager-bar"></div>
+          </div>
+        </main>
+
+        <!-- ===================== 页面 3: 菜单改价与售罄管理 (menu) ===================== -->
+        <main id="panel-menu" class="panel">
+          <div class="surface">
+            <div class="surface-head">
+              <h2>菜单改价与售罄</h2>
+              <div class="head-actions">
+                <button type="button" class="btn-ghost btn-sm" id="btn-toggle-order-preview" aria-pressed="false">预览 A03 点单</button>
+                <a class="btn-ghost btn-sm" href="/m?table=A03" target="_blank" rel="noopener">A03 ↗</a>
+                <button type="button" class="btn-ghost btn-sm" id="btn-refresh-menu">同步</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="oil-hand-table" data-sort-table="menu">
+                <thead>
+                  <tr>
+                    <th class="th-sortable" data-sort-key="title" data-sort-type="text" aria-sort="none"><button type="button" class="th-sort-btn"><span>菜品与编码</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                    <th class="num th-sortable" data-sort-key="price_yuan" data-sort-type="num" aria-sort="none"><button type="button" class="th-sort-btn"><span>单价步进微调(元)</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                    <th class="th-sortable" data-sort-key="sold_out" data-sort-type="num" aria-sort="none"><button type="button" class="th-sort-btn"><span>当前状态</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                    <th class="num">一键切换</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-menu-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+
+        <!-- ===================== 模块: 顾客扫码点单（/m?table=A03 独立移动单手流 & menu页按需预览） ===================== -->
+        <main id="panel-order" class="panel">
+          <!-- 手机端极简单行顶栏（直出菜单，设置与 AI 推荐按需收纳进右上角图标） -->
+          <header class="mobile-order-head">
+            <div class="mobile-head-top">
+              <div class="mobile-store-brand">
+                <span class="brand-dot" aria-hidden="true"></span>
+                <div>
+                  <strong class="mobile-store-name">陶仙居鱼籽炸酱面</strong>
+                  <div class="store-meta" style="white-space:nowrap;">
+                    <span id="table-label">堂食 · A03 桌</span>
+                  </div>
+                </div>
+              </div>
+              <div class="mobile-head-actions">
+                <div class="mode-switch" role="group" aria-label="就餐方式">
+                  <button type="button" class="btn-ghost btn-sm active-toggle" data-mode="dine_in">堂食</button>
+                  <button type="button" class="btn-ghost btn-sm" data-mode="takeout">打包</button>
+                </div>
+                <button type="button" class="head-icon-btn" id="btn-toggle-assist" aria-expanded="false" aria-controls="mobile-assist-panel" title="帮我推荐搭配" aria-label="帮我推荐搭配">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7L19 16z"/></svg>
+                </button>
+                <button type="button" class="head-icon-btn theme-toggle-btn" id="btn-theme-toggle-mobile" title="切换明暗主题" aria-label="切换明暗主题">
+                  <svg class="ic-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                  <svg class="ic-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                </button>
+                <button type="button" class="head-icon-btn" id="btn-toggle-settings" aria-expanded="false" aria-controls="mobile-settings-panel" title="点单与无障碍设置" aria-label="点单与无障碍设置">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- 设置抽屉：长辈大字版 / 语音播报已点 / 隐私边界（默认收纳） -->
+            <div id="mobile-settings-panel" class="head-popover-panel" hidden>
+              <div class="head-popover-head">
+                <strong>点单与无障碍设置</strong>
+                <button type="button" class="popover-close-btn" id="btn-close-settings" aria-label="关闭设置">完成</button>
+              </div>
+              <div class="mobile-assist-bar">
+                <button type="button" class="assist-pill" id="btn-elder-mode" aria-pressed="false">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7V5h16v2M12 5v14M9 19h6"/></svg>
+                  <span>长辈大字版</span>
+                </button>
+                <button type="button" class="assist-pill" id="btn-speak-cart">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>
+                  <span>语音播报已点</span>
+                </button>
+              </div>
+              <div class="settings-privacy-note">匿名桌号点单 · 免绑手机号 · 现点直推后厨</div>
+            </div>
+
+            <!-- 帮我选抽屉：4 颗快捷推荐 + 语音/文字点单助手（默认收纳，按需展开） -->
+            <div id="mobile-assist-panel" class="head-popover-panel" hidden>
+              <div class="head-popover-head">
+                <strong>智能推荐搭配</strong>
+                <button type="button" class="popover-close-btn" id="btn-close-assist" aria-label="收起推荐">收起</button>
+              </div>
+              <div class="quick-capsules" role="group" aria-label="免打字点餐推荐">
+                <button type="button" class="quick-capsule" data-quick="老人小孩吃，不辣清淡好入口推荐什么">老人小孩不辣</button>
+                <button type="button" class="quick-capsule" data-quick="一个人吃招牌必点推荐">招牌必点单人餐</button>
+                <button type="button" class="quick-capsule" data-quick="两个人吃饱搭配主食和小菜热饮">两人吃饱搭配</button>
+                <button type="button" class="quick-capsule" data-quick="清爽素食不吃肉推荐什么面">清爽素面配汤</button>
+              </div>
+              <form id="agent-form" class="agent-bar">
+                <input id="agent-query" type="text" placeholder="口述或输入忌口，如「不吃辣适合老人」" aria-label="问点单助手" />
+                <button type="button" class="btn-ghost" id="btn-order-voice" title="语音问菜" aria-label="语音问菜">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg>
+                </button>
+                <button type="submit" class="btn-ghost">问推荐</button>
+              </form>
+            </div>
+          </header>
+
+          <div id="agent-reply" class="agent-reply" hidden>
+            <div class="agent-reply-head">
+              <div id="agent-reply-text" class="agent-reply-text"></div>
+              <button type="button" class="btn-brand-line btn-sm" id="btn-add-bundle">一键整套加入</button>
+            </div>
+            <div id="agent-picks" class="agent-picks"></div>
+          </div>
+
+          <!-- 提交成功后的热敏小票吐纸回执 -->
+          <div id="ticket-slot" class="ticket-slot" hidden>
+            <div class="ticket-slot-head">
+              <strong class="ok-ink">后厨已接单 · 热敏小票已出纸</strong>
+              <button type="button" class="btn-ghost btn-sm" id="btn-hide-ticket">收起小票</button>
+            </div>
+            <div class="ticket-slot-mouth"></div>
+            <pre id="ticket-paper" class="ticket-paper"></pre>
+          </div>
+
+          <section class="order-layout">
+            <div class="menu-list" id="menu-grid"></div>
+
+            <aside class="surface cart-panel" id="cart-drawer">
+              <div class="surface-head">
+                <h2>已点清单</h2>
+                <div class="head-actions">
+                  <span class="muted-sm" id="cart-count">0 份</span>
+                  <button type="button" class="btn-ghost btn-sm mobile-only" id="btn-close-drawer">收起</button>
+                </div>
+              </div>
+
+              <div id="cart-empty" class="state-box">点选菜品后自动按门店实时菜单价结算</div>
+              <div id="cart-list" class="cart-list"></div>
+
+              <div class="cart-controls">
+                <div class="field-col">
+                  <span>免打字口味备注</span>
+                  <div class="taste-chips" id="taste-chips">
+                    <button type="button" class="taste-chip" data-taste="免辣">免辣</button>
+                    <button type="button" class="taste-chip" data-taste="微辣">微辣</button>
+                    <button type="button" class="taste-chip" data-taste="免葱蒜">免葱蒜</button>
+                    <button type="button" class="taste-chip" data-taste="面煮软些">面煮软些</button>
+                  </div>
+                  <input id="taste-note" type="text" placeholder="其他忌口备注（可选）" />
+                </div>
+                <label class="field-col">
+                  <span>熟客积分与券核销（可选，免手机号）</span>
+                  <select id="cart-member-select">
+                    <option value="">不关联熟客号</option>
+                  </select>
+                </label>
+                <label class="field-col" id="coupon-select-wrap" hidden>
+                  <span>可用优惠券</span>
+                  <select id="cart-coupon-select">
+                    <option value="">暂不使用</option>
+                  </select>
+                </label>
+                <div class="cart-total-row">
+                  <span>实付合计（沙盒免付直达后厨）</span>
+                  <strong id="cart-total">¥0.00</strong>
+                </div>
+                <button type="button" class="btn-brand-cta" id="btn-submit-order">
+                  <span>确认下单发后厨</span>
+                  <svg class="cta-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </button>
+              </div>
+            </aside>
+          </section>
+
+          <!-- /m 手机单手底部常驻悬浮结算条 -->
+          <div class="mobile-dock" id="mobile-dock">
+            <button type="button" class="dock-summary" id="btn-toggle-drawer" aria-expanded="false">
+              <span class="dock-badge" id="dock-qty">0</span>
+              <span class="dock-price-wrap">
+                <strong id="dock-total">¥0.00</strong>
+                <small id="dock-hint">点此核对清单与备注</small>
+              </span>
+            </button>
+            <button type="button" class="btn-ghost dock-voice-btn" id="btn-dock-speak" aria-label="播报已点">听播报</button>
+            <button type="button" class="btn-brand-line dock-submit-btn" id="btn-dock-submit">选好了 · 下单</button>
+          </div>
+        </main>
+
+        <!-- ===================== 页面 4: 语音记账与智能备料 (ledger) ===================== -->
+        <main id="panel-ledger" class="panel">
+          <section id="owner-login-box" class="surface login-box" hidden>
+            <div class="surface-head">
+              <h2>店主账本解锁</h2>
+            </div>
+            <form id="owner-login-form" class="login-form">
+              <input id="owner-user" value="owner_tao" placeholder="店主账号" required />
+              <input id="owner-pass" type="password" value="taoxianju2026" placeholder="密码" required />
+              <button type="submit" class="btn-brand-line">解锁本人账本</button>
+              <button type="button" class="btn-ghost" id="btn-login-isolated">切换隔离测试账号核验</button>
+            </form>
+          </section>
+
+          <div id="bookkeeping-workspace">
+            <section class="voice-bar surface">
+              <div class="surface-head">
+                <h2>语音记账台</h2>
+                <div class="head-actions">
+                  <span class="owner-pill" id="owner-badge">陶老板</span>
+                  <button type="button" class="btn-ghost btn-sm" id="btn-switch-owner">切换隔离账号</button>
+                  <button type="button" class="btn-ghost btn-sm" id="btn-owner-logout">锁账</button>
+                </div>
+              </div>
+              <div class="voice-controls">
+                <button type="button" class="btn-ghost" id="btn-mic">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M9 21h6"/></svg>
+                  <span id="mic-label">语音口述</span>
+                </button>
+                <div class="wave-strip" id="voice-wave" hidden aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <input id="voice-input" type="text" placeholder="如：今天卖了42碗招牌鱼籽炸酱面，早上进货买了30斤手工面花了180块" />
+                <button type="button" class="btn-brand-line" id="btn-voice-submit">解析并入账</button>
+                <select id="voice-sample-select" aria-label="15句真实场景口语快输">
+                  <option value="">15 句口语快输…</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="metric-strip" id="report-kpi">
+              <div class="metric-cell"><span>当日营收</span><strong id="rep-day-inc">¥0.00</strong></div>
+              <div class="metric-cell"><span>当日进货支出</span><strong id="rep-day-exp">¥0.00</strong></div>
+              <div class="metric-cell"><span>当日净收支</span><strong class="brand-ink" id="rep-day-net">¥0.00</strong></div>
+              <div class="metric-cell"><span>近7日总营收</span><strong id="rep-week-inc">¥0.00</strong></div>
+              <div class="metric-cell"><span>近7日净结余</span><strong class="ok-ink" id="rep-week-net">¥0.00</strong></div>
+            </section>
+
+            <section class="split-2">
+              <div class="surface">
+                <div class="surface-head">
+                  <h2>明日备料看板</h2>
+                  <div class="head-actions">
+                    <select id="prep-weather" aria-label="明日天气">
+                      <option value="晴">晴</option>
+                      <option value="多云">多云</option>
+                      <option value="降温" selected>降温 (+12%)</option>
+                      <option value="小雨">小雨 (-10%)</option>
+                      <option value="大雨">大雨 (-22%)</option>
+                    </select>
+                    <label class="check-inline"><input type="checkbox" id="prep-weekend" checked /> 周末 (+18%)</label>
+                    <button type="button" class="btn-ghost btn-sm" id="btn-copy-shopping">复制采购单</button>
+                  </div>
+                </div>
+                <div id="prep-reason-bar" class="prep-reason-bar"></div>
+                <div id="prep-list" class="prep-list"></div>
+              </div>
+
+              <div class="surface">
+                <div class="surface-head">
+                  <h2>收支趋势与流水账本</h2>
+                  <div class="filter-pills" id="ledger-filters" role="group" aria-label="收支筛选">
+                    <button type="button" class="filter-pill active" data-lfilter="all">全部</button>
+                    <button type="button" class="filter-pill" data-lfilter="income">收入</button>
+                    <button type="button" class="filter-pill" data-lfilter="expense">支出</button>
+                  </div>
+                </div>
+                <canvas id="weekly-canvas" width="560" height="156" class="chart-canvas"></canvas>
+                <div class="table-wrap">
+                  <table data-sort-table="ledger">
+                    <thead>
+                      <tr>
+                        <th class="th-sortable" data-sort-key="entry_type" data-sort-type="text" aria-sort="none"><button type="button" class="th-sort-btn"><span>类型</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                        <th class="th-sortable" data-sort-key="item_name" data-sort-type="text" aria-sort="none"><button type="button" class="th-sort-btn"><span>账目明细</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                        <th class="num th-sortable" data-sort-key="quantity" data-sort-type="num" aria-sort="none"><button type="button" class="th-sort-btn"><span>数量</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                        <th class="num th-sortable" data-sort-key="amount_cents" data-sort-type="num" aria-sort="none"><button type="button" class="th-sort-btn"><span>金额(元)</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                        <th class="num">操作</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ledger-tbody"></tbody>
+                  </table>
+                </div>
+                <div id="ledger-pager" class="pager-bar"></div>
+              </div>
+            </section>
+          </div>
+        </main>
+
+        <!-- ===================== 页面 5: 熟客会员与合规提醒 (members) ===================== -->
+        <main id="panel-members" class="panel">
+          <section class="metric-strip">
+            <div class="metric-cell"><span>登记熟客总数</span><strong id="mem-total">0</strong></div>
+            <div class="metric-cell"><span>复购熟客(≥2次)</span><strong id="mem-repeat">0</strong></div>
+            <div class="metric-cell"><span>核心复购率</span><strong class="brand-ink" id="mem-rate">0%</strong></div>
+            <div class="metric-cell"><span>明确授权提醒</span><strong class="ok-ink" id="mem-consent">0</strong></div>
+            <div class="metric-cell"><span>退订与红线保护</span><strong id="mem-unsub">0</strong></div>
+          </section>
+
+          <section class="split-2">
+            <div class="surface">
+              <div class="surface-head">
+                <h2>熟客印章卡</h2>
+                <button type="button" class="btn-ghost btn-sm" id="btn-flip-card">翻面查券</button>
+              </div>
+
+              <div class="card-3d-stage" id="card-3d-stage">
+                <div class="member-3d-card" id="member-3d-card">
+                  <div class="mcard-face mcard-front" id="mcard-front"></div>
+                  <div class="mcard-face mcard-back" id="mcard-back"></div>
+                </div>
+              </div>
+
+              <form id="join-form" class="join-form">
+                <input id="join-nick" placeholder="街坊称呼（如：老街李姐）" required />
+                <input id="join-bday" value="12-18" placeholder="生日月日 MM-DD" required />
+                <select id="join-channel" aria-label="提醒授权方式">
+                  <option value="wechat_service">自愿开启微信服务提醒</option>
+                  <option value="in_app">自愿开启到店消息提醒</option>
+                  <option value="none">暂不接收任何提醒（照常领券积分）</option>
+                </select>
+                <button type="submit" class="btn-brand-line">一步入会领积分</button>
+              </form>
+
+              <div class="remind-bar">
+                <input id="remind-msg" value="陶仙居今日现炒鱼籽肉酱已出锅，天凉记得按时吃面。" aria-label="熟客提醒内容" />
+                <button type="button" class="btn-ghost" id="btn-send-remind">合规触达授权熟客</button>
+              </div>
+              <div id="remind-result" class="remind-result"></div>
+            </div>
+
+            <div class="surface">
+              <div class="surface-head">
+                <h2>熟客名录与频次分布</h2>
+                <input id="member-search" type="search" class="compact-search" placeholder="搜编号或称呼" aria-label="搜索熟客" />
+              </div>
+              <div class="sub-filter-bar">
+                <div class="filter-pills" id="member-filters" role="group" aria-label="熟客筛选">
+                  <button type="button" class="filter-pill active" data-mfilter="all">全部</button>
+                  <button type="button" class="filter-pill" data-mfilter="consented">已授权</button>
+                  <button type="button" class="filter-pill" data-mfilter="birthday">当月生日</button>
+                  <button type="button" class="filter-pill" data-mfilter="unsubscribed">已退订</button>
+                </div>
+              </div>
+              <canvas id="repurchase-canvas" width="580" height="156" class="chart-canvas"></canvas>
+              <div class="table-wrap">
+                <table data-sort-table="members">
+                  <thead>
+                    <tr>
+                      <th class="th-sortable" data-sort-key="member_code" data-sort-type="text" aria-sort="none"><button type="button" class="th-sort-btn"><span>熟客编号</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                      <th class="th-sortable" data-sort-key="nickname" data-sort-type="text" aria-sort="none"><button type="button" class="th-sort-btn"><span>称呼</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                      <th class="num th-sortable" data-sort-key="points" data-sort-type="num" aria-sort="none"><button type="button" class="th-sort-btn"><span>积分</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                      <th class="num th-sortable" data-sort-key="order_count" data-sort-type="num" aria-sort="none"><button type="button" class="th-sort-btn"><span>消费</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                      <th class="th-sortable" data-sort-key="consent_rank" data-sort-type="num" aria-sort="none"><button type="button" class="th-sort-btn"><span>授权状态</span><span class="sort-arrow" aria-hidden="true">↕</span></button></th>
+                      <th class="num">一步操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="member-tbody"></tbody>
+                </table>
+              </div>
+              <div id="member-pager" class="pager-bar"></div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-host" class="toast-host" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

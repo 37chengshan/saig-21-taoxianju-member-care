@@ -1,0 +1,40 @@
+{
+  "id": "21-member-repurchase",
+  "orderNo": "21",
+  "name": "老顾客复购助手",
+  "subtitle": "一步入会退订、积分兑券与防骚扰复购",
+  "panel": "熟客与复购台",
+  "placeholder": "登记新熟客入会、查询复购率，或起草只发给已授权熟客的到店提醒…",
+  "kubaiIcon": "gift",
+  "oklchHue": 14,
+  "stagePresence": "mascot+orb",
+  "defaultPanelWidth": 690,
+  "panelDefaultOpen": true,
+  "composerCapabilities": {
+    "imagePasteAndDrop": false,
+    "fileImportAccept": [".json", ".csv", ".txt"],
+    "voiceInput": true
+  },
+  "quickStarters": [
+    {
+      "label": "一步入会发当月生日券",
+      "prompt": "新街坊李阿姨今天12-18过生日，想加入熟客领积分和生日券，但她不想接收消息提醒，帮她一步登记。",
+      "actionType": "prompt"
+    },
+    {
+      "label": "防骚扰合规触达核验",
+      "prompt": "今天降温现炒了新一批鱼籽炸酱，写一句平实的熟客问候并发给已同意接收提醒的会员，自动拦截未授权和已退订的街坊。",
+      "actionType": "prompt"
+    },
+    {
+      "label": "核算门店复购率",
+      "prompt": "帮我按目前会员消费记录算清核心复购率、消费频次分布以及积分兑券规则。",
+      "actionType": "prompt"
+    }
+  ],
+  "rightCanvasComponent": "21-member-repurchase",
+  "redlines": [
+    "未经顾客明确授权同意或顾客已退订的，严禁发送任何提醒消息，必须 100% 拦截。",
+    "采用虚拟会员编号与街坊称呼，不收集真实手机号，提醒文案禁用极限词、功效词与诱导好评。"
+  ]
+}

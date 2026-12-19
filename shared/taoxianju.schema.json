@@ -1,0 +1,115 @@
+{
+  "presetId": "taoxianju-ordering",
+  "businessType": "ordering",
+  "brand": {
+    "name": "陶仙居鱼籽炸酱面",
+    "shortName": "陶仙居",
+    "tagline": "手工碱面与现炒鱼籽肉酱 · 堂食打包即时出单",
+    "primaryColor": "#C8102E",
+    "accentColor": "#1F6F50",
+    "surfaceColor": "#FFFFFF",
+    "address": "武汉江岸区黎黄陂路街区演示店",
+    "hours": "07:00–21:00"
+  },
+  "terminology": {
+    "itemLabel": "菜品",
+    "orderLabel": "点菜单",
+    "submitAction": "确认下单",
+    "priceUnit": "元"
+  },
+  "statuses": [
+    { "key": "pending", "label": "待后厨接单", "tone": "amber" },
+    { "key": "processing", "label": "后厨制作中", "tone": "blue" },
+    { "key": "completed", "label": "已出餐", "tone": "green" }
+  ],
+  "seedItems": [
+    {
+      "code": "TXJ-01",
+      "title": "招牌鱼籽炸酱面",
+      "subtitle": "手工碱面配现炒鱼籽五花肉酱、黄瓜丝与焯豆芽",
+      "category": "主食面类",
+      "spec": "常规碗（可免费加葱蒜）",
+      "priceCents": 1800,
+      "spicy": 1,
+      "tags": ["招牌", "鱼籽", "热销", "老人友好"],
+      "soldOut": false
+    },
+    {
+      "code": "TXJ-02",
+      "title": "双倍鱼籽炸酱面",
+      "subtitle": "加量现炒鱼籽酱，酱香浓郁配爽口黄瓜丝",
+      "category": "主食面类",
+      "spec": "大碗加量",
+      "priceCents": 2400,
+      "spicy": 1,
+      "tags": ["加量", "鱼籽", "解馋"],
+      "soldOut": false
+    },
+    {
+      "code": "TXJ-03",
+      "title": "家常素炸酱面",
+      "subtitle": "香菇丁、豆干丁慢炒甜面酱，清爽不腻",
+      "category": "主食面类",
+      "spec": "常规碗",
+      "priceCents": 1400,
+      "spicy": 0,
+      "tags": ["素食", "不辣", "清淡", "老人友好"],
+      "soldOut": false
+    },
+    {
+      "code": "TXJ-04",
+      "title": "牛肉热干拌面",
+      "subtitle": "老卤牛肉片配现磨芝麻酱，香气扑鼻",
+      "category": "主食面类",
+      "spec": "常规碗",
+      "priceCents": 2200,
+      "spicy": 1,
+      "tags": ["老卤牛肉", "芝麻酱", "热干面"],
+      "soldOut": false
+    },
+    {
+      "code": "TXJ-05",
+      "title": "老卤五香卤蛋",
+      "subtitle": "每日现卤入味，拌面好搭档",
+      "category": "卤味加料",
+      "spec": "1 颗",
+      "priceCents": 300,
+      "spicy": 0,
+      "tags": ["加料", "不辣", "老人友好"],
+      "soldOut": false
+    },
+    {
+      "code": "TXJ-06",
+      "title": "手切卤干子拼海带",
+      "subtitle": "卤豆干与厚海带结现拌，微咸回甘",
+      "category": "卤味加料",
+      "spec": "1 份",
+      "priceCents": 800,
+      "spicy": 0,
+      "tags": ["小菜", "素食", "下饭"],
+      "soldOut": false
+    },
+    {
+      "code": "TXJ-07",
+      "title": "桂花糊米酒",
+      "subtitle": "温热甜米酒配小汤圆与干桂花",
+      "category": "汤饮配餐",
+      "spec": "350ml 温热",
+      "priceCents": 600,
+      "spicy": 0,
+      "tags": ["热饮", "不辣", "老人友好", "解辣"],
+      "soldOut": false
+    },
+    {
+      "code": "TXJ-08",
+      "title": "紫菜蛋花鲜汤",
+      "subtitle": "现冲紫菜虾皮蛋花汤，清爽适口（仅配餐）",
+      "category": "汤饮配餐",
+      "spec": "1 碗",
+      "priceCents": 500,
+      "spicy": 0,
+      "tags": ["热汤", "不辣", "清淡"],
+      "soldOut": false
+    }
+  ]
+}
