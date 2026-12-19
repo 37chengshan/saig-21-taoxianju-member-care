@@ -249,7 +249,8 @@ def format_kitchen_ticket(
     total_cents: int,
     created_at: str,
 ) -> str:
-    mode_label = "打包带走" if dining_mode == "takeout" else f"堂食 · {table_no}"
+    table_label = table_no.removeprefix("堂食").strip(" ·")
+    mode_label = "打包带走" if dining_mode == "takeout" else f"堂食 · {table_label}"
     body = "\n".join(f"  {l['title']}  ×{l['qty']}  (¥{l['line_cents']/100:.2f})" for l in lines)
     note_line = f"\n口味备注：{taste_note}" if taste_note else ""
     return (

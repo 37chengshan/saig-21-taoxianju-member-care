@@ -168,10 +168,31 @@ def init_db(db_path: str | Path = DEFAULT_DB_PATH, reset: bool = False) -> sqlit
         _seed_all(conn)
     else:
         _sync_menu_copy(conn)
+        _sync_legacy_copy(conn)
         _heal_misclassified_ledger_entries(conn)
 
     conn.commit()
     return conn
+
+
+def _sync_legacy_copy(conn: sqlite3.Connection) -> None:
+    """幂等同步旧账本中的展示文案。"""
+    conn.execute(
+        "UPDATE owners SET display_name = ? WHERE username = 'owner_other' AND display_name = ?",
+        ("陶仙居备用账本", "演示隔离账户"),
+    )
+    conn.execute(
+        "UPDATE ledger_entries SET source_text = ? WHERE source_text = ?",
+        ("近30天日结流水", "模拟30天日结流水"),
+    )
+    conn.execute(
+        "UPDATE ledger_entries SET source_text = ? WHERE source_text = ?",
+        ("近30天进货记录", "模拟30天进货记录"),
+    )
+    conn.execute(
+        "UPDATE point_logs SET reason = ? WHERE reason = ?",
+        ("历史消费累计积分", "历史模拟消费累计积分"),
+    )
 
 
 def _heal_misclassified_ledger_entries(conn: sqlite3.Connection) -> None:
@@ -183,7 +204,7 @@ def _heal_misclassified_ledger_entries(conn: sqlite3.Connection) -> None:
     ).fetchall()
     for r in rows:
         src = (r["source_text"] or "").strip()
-        if not src or src.startswith("模拟30天"):
+        if not src or src.startswith(("模拟30天", "近30天")):
             continue
         reparsed = parse_voice_utterance(src, entry_date=r["entry_date"])
         if len(reparsed) != 1:
@@ -218,7 +239,7 @@ def _seed_all(conn: sqlite3.Connection) -> None:
     )
     conn.execute(
         "INSERT INTO owners (username, display_name, password_hash, created_at) VALUES (?, ?, ?, ?)",
-        ("owner_other", "演示隔离账户", hash_password("other2026"), now_iso),
+        ("owner_other", "陶仙居备用账本", hash_password("other2026"), now_iso),
     )
 
     # 2. 菜品菜单（来自统一真源 taoxianju.schema.json）
@@ -279,7 +300,7 @@ def _seed_all(conn: sqlite3.Connection) -> None:
             conn.execute(
                 """
                 INSERT INTO ledger_entries (owner_id, entry_date, entry_type, category, item_name, quantity, unit, amount_cents, source_text, weather, created_at)
-                VALUES (1, ?, 'income', '堂食外卖营收', ?, ?, ?, ?, '模拟30天日结流水', ?, ?)
+                VALUES (1, ?, 'income', '堂食外卖营收', ?, ?, ?, ?, '近30天日结流水', ?, ?)
                 """,
                 (ds, name, qty, unit, amt, weather, f"{ds}T21:00:00"),
             )
@@ -297,7 +318,7 @@ def _seed_all(conn: sqlite3.Connection) -> None:
             conn.execute(
                 """
                 INSERT INTO ledger_entries (owner_id, entry_date, entry_type, category, item_name, quantity, unit, amount_cents, source_text, weather, created_at)
-                VALUES (1, ?, 'expense', ?, ?, ?, ?, ?, '模拟30天进货记录', ?, ?)
+                VALUES (1, ?, 'expense', ?, ?, ?, ?, ?, '近30天进货记录', ?, ?)
                 """,
                 (ds, cat, name, qty, unit, amt, weather, f"{ds}T06:30:00"),
             )
@@ -339,7 +360,7 @@ def _seed_all(conn: sqlite3.Connection) -> None:
         if pts > 0:
             conn.execute(
                 "INSERT INTO point_logs (member_code, delta, reason, created_at) VALUES (?, ?, ?, ?)",
-                (mcode, pts, "历史模拟消费累计积分", joined),
+                (mcode, pts, "历史消费累计积分", joined),
             )
 
         if bday.startswith("12-"):

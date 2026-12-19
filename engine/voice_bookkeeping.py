@@ -56,7 +56,7 @@ SIMULATED_STOCK_RATIOS: dict[str, float] = {
 }
 
 WEATHER_FACTORS: dict[str, tuple[float, str]] = {
-    "晴": (1.00, "晴天客流平稳，按基准销量备料"),
+    "晴": (1.00, "晴天客流平稳，按平时销量备料"),
     "多云": (1.02, "多云体感舒适，堂食略增 +2%"),
     "降温": (1.12, "降温天气热面与热米酒需求上升，上调 +12%"),
     "小雨": (0.90, "小雨街区堂食客流略降，下调 -10% 防损耗"),
@@ -198,10 +198,25 @@ def parse_voice_utterance(text: str, entry_date: str | None = None, weather: str
             clause_pairs.append((c_txt, sep_txt))
         elif clause_pairs and sep_txt:
             prev_c, prev_s = clause_pairs[-1]
-            clause_pairs[-1] = (prev_c, prev_s or sep_txt)
+            clause_pairs[-1] = (prev_c, sep_txt if sep_txt in ('另外','还有','然后','以及') else prev_s or sep_txt)
         idx += 2
 
     entries: list[dict[str, Any]] = []
+    # A comma may separate a sale from its explicit total. Do not post both
+    # the price-list estimate and the following receipt as separate income.
+    parts: list[tuple[str, str]] = []
+    for part, sep in clause_pairs:
+        if parts and parts[-1][1] in ('，', ',') and re.fullmatch(
+            r'(?:收入|实收|收了|收款|共计|合计|共|一共|总共)\s*[0-9.一二两三四五六七八九十百千万〇零块元钱\s]+', part
+        ):
+            previous = parts[-1][0]
+            if (_match_menu_item(previous) and _extract_money_yuan(previous) is None
+                    and not any(word in previous for word in EXPENSE_KEYWORDS)
+                    and _extract_money_yuan(part) is not None):
+                parts[-1] = (previous + '，' + part, sep)
+                continue
+        parts.append((part, sep))
+    clause_pairs = parts
     inherited_type: str | None = None
     pending_exp: list[dict[str, Any]] = []
 
@@ -460,7 +475,7 @@ def generate_prep_suggestions(
     tomorrow_weather: str = "晴",
     tomorrow_is_weekend: bool = False,
 ) -> dict[str, Any]:
-    weather_factor, weather_reason = WEATHER_FACTORS.get(tomorrow_weather, (1.0, "常规天气按基准销量备料"))
+    weather_factor, weather_reason = WEATHER_FACTORS.get(tomorrow_weather, (1.0, "常规天气按平时销量备料"))
     weekend_factor = 1.18 if tomorrow_is_weekend else 1.00
     safety_buffer = 1.05
 
@@ -513,7 +528,7 @@ def generate_prep_suggestions(
             shopping_lines.append(f"- {name}：需补 {shortage}{unit}（明日总需 {recommended}{unit}，冰柜余 {current_stock}{unit}）")
 
         reason = (
-            f"近30天{'、'.join(ing_sources[ing_label][:2])}基准需 {base_val:.1f}{unit}；"
+            f"近30天{'、'.join(ing_sources[ing_label][:2])}平均需 {base_val:.1f}{unit}；"
             f"{weather_reason}"
             + ("；明日为周末客流高峰再加 +18%" if tomorrow_is_weekend else "")
             + "；含 5% 备货余量。"

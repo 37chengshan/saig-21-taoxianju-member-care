@@ -16,7 +16,10 @@ from fastapi import APIRouter, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+import secrets
+from decimal import Decimal
+from typing import Literal
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -44,6 +47,18 @@ WEB_DIR = ROOT / "web"
 FIXTURES = ROOT / "fixtures"
 
 conn = init_db()
+conn.execute('CREATE TABLE IF NOT EXISTS guest_access (scope TEXT, ref TEXT, proof TEXT UNIQUE, PRIMARY KEY(scope,ref))')
+conn.commit()
+
+def issue_access(scope, ref):
+    proof = secrets.token_urlsafe(32)
+    conn.execute('INSERT INTO guest_access VALUES(?,?,?)', (scope, str(ref), proof))
+    conn.commit()
+    return proof
+
+def has_access(scope, ref, proof):
+    return bool(proof and conn.execute('SELECT 1 FROM guest_access WHERE scope=? AND ref=? AND proof=?', (scope, str(ref), proof)).fetchone())
+
 app = FastAPI(title="陶仙居鱼籽炸酱面 · 门店工作台", version="1.2.0")
 
 # 仅允许本机智能体总站 (:4180) 与门店服务 (:4191) 同机安全联动，不对外网放开
@@ -121,7 +136,7 @@ class VoiceRecordReq(BaseModel):
 class MemberJoinReq(BaseModel):
     nickname: str
     birthday_mmdd: str = "12-18"
-    consent_notify: bool = True
+    consent_notify: bool = False
     notify_channel: str = "wechat_service"
 
 
@@ -242,7 +257,7 @@ def health() -> dict[str, Any]:
 def api_llm_probe(req: LlmProbeReq | None = None) -> dict[str, Any]:
     llm_configured, _, base_url, model_id = _llm_config()
     if not llm_configured:
-        raise HTTPException(status_code=503, detail="未配置 OPENDESIGN_API_KEY 或处于离线模式")
+        raise HTTPException(status_code=503, detail="AI 推荐暂未开启，请稍后再试")
     prompt = (req.prompt if req else "").strip() or "请用一句朴实口吻介绍18元招牌鱼籽炸酱面。"
     reply = _call_opendesign_chat(
         [
@@ -256,7 +271,7 @@ def api_llm_probe(req: LlmProbeReq | None = None) -> dict[str, Any]:
         timeout_sec=8.0,
     )
     if not reply:
-        raise HTTPException(status_code=502, detail="OpenDesign 在线生成超时或未通过合规校验，已触发安全回退")
+        raise HTTPException(status_code=502, detail="AI 推荐暂时不可用，请稍后再试")
     return {
         "ok": True,
         "offline": False,
@@ -328,7 +343,10 @@ def api_recommend(req: RecommendReq) -> dict[str, Any]:
 
 
 @router.post("/orders")
-async def api_create_order(req: OrderCreateReq) -> dict[str, Any]:
+async def api_create_order(req: OrderCreateReq, x_owner_token: str | None = Header(default=None), x_guest: str | None = Header(default=None)) -> dict[str, Any]:
+    if req.member_code or req.coupon_id is not None:
+        if not has_access('member', req.member_code,x_guest):
+            _require_owner(x_owner_token)
     try:
         order = create_order(
             conn,
@@ -345,12 +363,21 @@ async def api_create_order(req: OrderCreateReq) -> dict[str, Any]:
             raise HTTPException(status_code=409, detail=msg.split(":", 1)[1]) from exc
         raise HTTPException(status_code=400, detail=msg.split(":", 1)[-1]) from exc
 
-    await _broadcast_kitchen("new_order", order)
-    return order
+    await _broadcast_kitchen("new_order", {})
+    return {**order, 'receipt_key':issue_access('receipt',order['id'])}
+
+@router.get('/receipt/{order_id}')
+def receipt(order_id:int, x_receipt:str|None=Header(default=None)):
+    if not has_access('receipt', order_id, x_receipt):
+        raise HTTPException(403,'请在下单设备上查看订单')
+    row=conn.execute('SELECT status,order_no FROM orders WHERE id=?',(order_id,)).fetchone()
+    if not row: raise HTTPException(404,'订单不存在')
+    return dict(row)
 
 
 @router.get("/orders")
-def api_list_orders(limit: int = Query(30, ge=1, le=100)) -> dict[str, Any]:
+def api_list_orders(limit: int = Query(30, ge=1, le=100), x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     rows = conn.execute("SELECT * FROM orders ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     out = []
     for r in rows:
@@ -377,17 +404,25 @@ def api_list_orders(limit: int = Query(30, ge=1, le=100)) -> dict[str, Any]:
 
 
 @router.patch("/admin/orders/{order_id}/status")
-async def api_patch_order_status(order_id: int, req: OrderStatusReq) -> dict[str, Any]:
+async def api_patch_order_status(order_id: int, req: OrderStatusReq, x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     if req.status not in ("pending", "processing", "completed"):
-        raise HTTPException(status_code=400, detail="非法状态")
+        raise HTTPException(status_code=400, detail="订单状态不正确")
+    previous = conn.execute('SELECT status FROM orders WHERE id=?',(order_id,)).fetchone()
+    if not previous:
+        raise HTTPException(404, '订单不存在')
+    stages = ['pending','processing','completed']
+    if stages.index(req.status) < stages.index(previous['status']):
+        raise HTTPException(409, '订单状态已更新，请刷新')
     conn.execute("UPDATE orders SET status = ? WHERE id = ?", (req.status, order_id))
     conn.commit()
-    await _broadcast_kitchen("order_status", {"order_id": order_id, "status": req.status})
+    await _broadcast_kitchen("order_status", {})
     return {"ok": True, "order_id": order_id, "status": req.status}
 
 
 @router.patch("/admin/menu/{item_id}")
-async def api_patch_menu(item_id: int, req: MenuPatchReq) -> dict[str, Any]:
+async def api_patch_menu(item_id: int, req: MenuPatchReq, x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     row = conn.execute("SELECT * FROM menu_items WHERE id = ?", (item_id,)).fetchone()
     if row is None:
         raise HTTPException(status_code=404, detail="菜品不存在")
@@ -408,6 +443,7 @@ async def api_patch_menu(item_id: int, req: MenuPatchReq) -> dict[str, Any]:
     return updated
 
 
+@router.get('/menu/stream')
 @router.get("/kitchen/stream")
 async def api_kitchen_stream() -> StreamingResponse:
     q: asyncio.Queue = asyncio.Queue()
@@ -448,6 +484,31 @@ def api_voice_record(
     return {"parsed_count": len(saved), "entries": saved}
 
 
+class AmendEntry(BaseModel):
+    item_name: str = Field(min_length=1,max_length=80)
+    quantity: float = Field(gt=0,le=1000000)
+    amount_yuan: Decimal = Field(gt=0,le=10000000,decimal_places=2)
+
+class NewEntry(AmendEntry):
+    entry_type: Literal['income','expense']
+    category: str = Field(min_length=1,max_length=40)
+    unit: str = Field(min_length=1,max_length=12)
+
+@router.post('/bookkeeping/entries')
+def add_entries(rows:list[NewEntry],x_owner_token:str|None=Header(default=None)):
+    oid,_=_require_owner(x_owner_token)
+    if not 1<=len(rows)<=8: raise HTTPException(400,'每次可登记一至八笔')
+    entries=[{**row.model_dump(exclude={'amount_yuan'}),'entry_date':datetime.now().date().isoformat(),'amount_cents':int(row.amount_yuan*100)} for row in rows]
+    return {'entries':save_ledger_entries(conn,oid,entries),'parsed_count':len(rows)}
+
+@router.patch('/bookkeeping/entries/{entry_id}')
+def amend_entry(entry_id:int,req:AmendEntry,x_owner_token:str|None=Header(default=None)):
+    oid,_=_require_owner(x_owner_token)
+    cur=conn.execute('UPDATE ledger_entries SET item_name=?,quantity=?,amount_cents=? WHERE owner_id=? AND id=?',(req.item_name,req.quantity,int(req.amount_yuan*100),oid,entry_id))
+    conn.commit()
+    if not cur.rowcount:raise HTTPException(404,'未找到该笔流水')
+    return {'ok':True,'id':entry_id}
+
 @router.delete("/bookkeeping/entries/{entry_id}")
 def api_delete_entry(
     entry_id: int,
@@ -456,7 +517,7 @@ def api_delete_entry(
     owner_id, _ = _require_owner(x_owner_token)
     removed = delete_ledger_entry(conn, owner_id, entry_id)
     if not removed:
-        raise HTTPException(status_code=404, detail="分录不存在或不属于当前店主账本")
+        raise HTTPException(status_code=404, detail="该笔流水不存在或不在当前账本中")
     return {"ok": True, "deleted_id": entry_id}
 
 
@@ -481,8 +542,17 @@ def api_prep_suggestions(
 
 # ============================ 老顾客复购运营 ============================
 
+@router.get('/members/me/{code}')
+def my_member(code: str,x_guest:str|None=Header(default=None)):
+    if not has_access('member',code,x_guest):raise HTTPException(403,'仅可在入会设备查看')
+    row=conn.execute('SELECT member_code,nickname,points,consent_notify,unsubscribed FROM members WHERE member_code=?',(code,)).fetchone()
+    if not row: raise HTTPException(404,'会员不存在')
+    coupons=conn.execute('SELECT id,title,min_spend_cents/100.0 AS min_spend_yuan,discount_cents/100.0 AS discount_yuan,status FROM coupons WHERE member_code=?',(code,)).fetchall()
+    return {**dict(row),'coupons':[dict(c) for c in coupons]}
+
 @router.get("/members")
-def api_list_members() -> dict[str, Any]:
+def api_list_members(x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     rows = conn.execute("SELECT * FROM members ORDER BY id DESC").fetchall()
     members = []
     for r in rows:
@@ -523,26 +593,29 @@ def api_list_members() -> dict[str, Any]:
 
 
 @router.get("/members/notify-logs")
-def api_member_notify_logs(limit: int = Query(30, ge=1, le=100)) -> dict[str, Any]:
+def api_member_notify_logs(limit: int = Query(30, ge=1, le=100), x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     return {"logs": list_notify_logs(conn, limit=limit)}
 
 
 @router.post("/members/join")
 def api_member_join(req: MemberJoinReq) -> dict[str, Any]:
     try:
-        return join_member_one_step(
+        joined = join_member_one_step(
             conn,
             nickname=req.nickname,
             birthday_mmdd=req.birthday_mmdd,
             consent_notify=req.consent_notify,
             notify_channel=req.notify_channel,
         )
+        return {**joined, "guest_key": issue_access("member",joined["member_code"])}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.post("/members/{member_code}/unsubscribe")
-def api_member_unsubscribe(member_code: str) -> dict[str, Any]:
+def api_member_unsubscribe(member_code: str,x_owner_token:str|None=Header(default=None),x_guest:str|None=Header(default=None)) -> dict[str, Any]:
+    if not has_access('member',member_code,x_guest): _require_owner(x_owner_token)
     try:
         return unsubscribe_one_step(conn, member_code)
     except ValueError as exc:
@@ -550,7 +623,8 @@ def api_member_unsubscribe(member_code: str) -> dict[str, Any]:
 
 
 @router.post("/members/{member_code}/resubscribe")
-def api_member_resubscribe(member_code: str, req: MemberResubReq | None = None) -> dict[str, Any]:
+def api_member_resubscribe(member_code: str, req: MemberResubReq | None = None, x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     try:
         return resubscribe_one_step(conn, member_code, notify_channel=(req.notify_channel if req else "wechat_service"))
     except ValueError as exc:
@@ -558,7 +632,8 @@ def api_member_resubscribe(member_code: str, req: MemberResubReq | None = None) 
 
 
 @router.post("/members/{member_code}/redeem")
-def api_member_redeem(member_code: str) -> dict[str, Any]:
+def api_member_redeem(member_code: str, x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     try:
         return redeem_points_for_coupon(conn, member_code, cost_points=50)
     except ValueError as exc:
@@ -566,15 +641,18 @@ def api_member_redeem(member_code: str) -> dict[str, Any]:
 
 
 @router.post("/members/remind")
-def api_member_remind(req: ReminderSendReq) -> dict[str, Any]:
+def api_member_remind(req: ReminderSendReq, x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     try:
+        if req.member_codes==[]: raise ValueError('没有符合条件的会员')
         return send_reminder_with_consent_guard(conn, message=req.message, member_codes=req.member_codes)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/members/stats")
-def api_member_stats() -> dict[str, Any]:
+def api_member_stats(x_owner_token: str | None = Header(default=None)) -> dict[str, Any]:
+    _require_owner(x_owner_token)
     return compute_repurchase_stats(conn)
 
 

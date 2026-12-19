@@ -184,7 +184,7 @@ def send_reminder_with_consent_guard(
     banned_hits = check_reminder_compliance(msg)
     if banned_hits:
         raise ValueError(
-            f"合规拦截：文案包含违禁词「{'、'.join(banned_hits)}」，禁止使用极限词、食疗功效词、秘制词及返现诱导"
+            f"提醒文案含不合规用词「{'、'.join(banned_hits)}」，请改用平实描述，不要使用极限词、功效词或返现诱导"
         )
 
     now_iso = datetime.now().isoformat(timespec="seconds")
@@ -204,7 +204,7 @@ def send_reminder_with_consent_guard(
             )
             sent.append({"member_code": m["member_code"], "nickname": m["nickname"], "channel": m["notify_channel"], "at": now_iso})
         else:
-            why = "顾客已退订" if int(m["unsubscribed"]) == 1 else "未经顾客同意（红线拦截）"
+            why = "顾客已退订" if int(m["unsubscribed"]) == 1 else "顾客未授权接收提醒"
             conn.execute(
                 "INSERT INTO notify_logs (member_code, channel, message, status, reason, created_at) VALUES (?, 'blocked', ?, 'blocked', ?, ?)",
                 (m["member_code"], msg, why, now_iso),

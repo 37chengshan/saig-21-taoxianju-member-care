@@ -113,6 +113,13 @@ def test_order_18_voice_and_prep(emit_json: bool = False) -> None:
     conn, dbp = _fresh_db()
     try:
         cases = json.loads((FIXTURES / "voice_cases_15.json").read_text(encoding="utf-8"))
+        mixed = parse_voice_utterance('今天卖了10碗招牌鱼籽炸酱面，收入180元。进货买面粉花了120元。')
+        assert [r['signed_amount_yuan'] for r in mixed] == [180, -120], mixed
+        assert mixed[0]['quantity'] == 10
+        discounted = parse_voice_utterance('卖了两碗招牌鱼籽炸酱面，实收32元')
+        assert [r['amount_cents'] for r in discounted] == [3200]
+        extra = parse_voice_utterance('卖了两碗招牌鱼籽炸酱面，另外收入32元')
+        assert [r['amount_cents'] for r in extra] == [3600, 3200]
         hits = 0
         for c in cases:
             parsed = parse_voice_utterance(c["text"])
@@ -243,18 +250,25 @@ def test_order_21_membership_and_repurchase() -> None:
             try:
                 send_reminder_with_consent_guard(conn, bad_msg, member_codes=["TXJ-1001"])
             except ValueError as exc:
-                intercepted = str(exc).startswith("合规拦截：")
+                intercepted = str(exc).startswith("提醒文案含不合规用词")
             assert intercepted, f"Banned ad-law phrase must be blocked: {bad_msg}"
 
         try:
             from fastapi import HTTPException
             from server.app import ReminderSendReq, api_member_remind
 
+            from engine.db import make_owner_token
+            request = ReminderSendReq(message="全网最正宗好评返现", member_codes=["TXJ-1001"])
+            try:
+                api_member_remind(request, x_owner_token=None)
+                raise AssertionError('未登录不允许发提醒')
+            except HTTPException as denied:
+                assert denied.status_code == 401
             http_400 = False
             try:
-                api_member_remind(ReminderSendReq(message="全网最正宗好评返现", member_codes=["TXJ-1001"]))
+                api_member_remind(request, x_owner_token=make_owner_token(1, "owner_tao"))
             except HTTPException as http_exc:
-                http_400 = http_exc.status_code == 400 and "合规拦截：" in str(http_exc.detail)
+                http_400 = http_exc.status_code == 400 and "提醒文案含不合规用词" in str(http_exc.detail)
             assert http_400, "FastAPI /members/remind must return HTTP 400 on ad-law banned words"
         except ModuleNotFoundError:
             pass
