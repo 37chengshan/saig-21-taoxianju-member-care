@@ -1,6 +1,13 @@
-# 陶仙居熟客助手
+<p align="center"><img src="docs/icon.svg" width="64" alt=""></p>
+<h1 align="center">陶仙居熟客助手</h1>
 
-[打开会员工作台](https://taoxianju.citygenius.top/?tab=members)
+[打开会员工作台](https://taoxianju.citygenius.top/?tab=members) · [数命平台总站](https://hub.citygenius.top/) · [演示视频](https://c.wss.ink/f/yqw4wa0xu1n)（有效至 2026 年 12 月 26 日） · [架构图](docs/architecture.png)
+
+![陶仙居熟客助手架构图](docs/architecture.png)
+
+## 多人同时访问
+
+会员、积分、优惠券和复购统计由同一家店共享。请各用不同的模拟会员，避免同时为同一会员兑券或修改提醒设置；若入会提示失败，先刷新名单再重试。
 
 ## 入会和领券
 
@@ -31,4 +38,4 @@ bash start.sh
 
 打开[本地页面](http://127.0.0.1:4191/?tab=members)。运行单元测试用 `pytest`，检查代码用 `ruff check .`。
 
-[架构图](docs/architecture.png) · [网页](web/) · [接口](server/) · [业务规则](engine/) · [测试](tests/)
+[交互架构图](docs/architecture.html) · [网页](web/) · [接口](server/) · [业务规则](engine/) · [测试](tests/)
