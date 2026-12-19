@@ -1,0 +1,17 @@
+[
+  {"id": "V01", "text": "今天卖了42碗招牌鱼籽炸酱面", "expected_type": "income", "expected_total_yuan": 756.0},
+  {"id": "V02", "text": "上午卖了15碗家常素炸酱面", "expected_type": "income", "expected_total_yuan": 210.0},
+  {"id": "V03", "text": "中午卖出20碗双倍鱼籽面", "expected_type": "income", "expected_total_yuan": 480.0},
+  {"id": "V04", "text": "卖了30颗五香卤蛋和12杯桂花糊米酒", "expected_type": "income", "expected_total_yuan": 162.0},
+  {"id": "V05", "text": "今天外卖平台收款一千二百八十元", "expected_type": "income", "expected_total_yuan": 1280.0},
+  {"id": "V06", "text": "下午堂食收入两千五百六十块", "expected_type": "income", "expected_total_yuan": 2560.0},
+  {"id": "V07", "text": "早上进货买了30斤手工面花了180块", "expected_type": "expense", "expected_total_yuan": 180.0},
+  {"id": "V08", "text": "买五花肉花了两百五", "expected_type": "expense", "expected_total_yuan": 250.0},
+  {"id": "V09", "text": "买淡水鱼籽花了三百二十元", "expected_type": "expense", "expected_total_yuan": 320.0},
+  {"id": "V10", "text": "早上买黄瓜豆芽花了68.5元", "expected_type": "expense", "expected_total_yuan": 68.5},
+  {"id": "V11", "text": "采购打包盒花了九十五块钱", "expected_type": "expense", "expected_total_yuan": 95.0},
+  {"id": "V12", "text": "交了这个月水电费三百八十元", "expected_type": "expense", "expected_total_yuan": 380.0},
+  {"id": "V13", "text": "补货两箱一次性筷子付了120元", "expected_type": "expense", "expected_total_yuan": 120.0},
+  {"id": "V14", "text": "今天卖了10碗牛肉热干面、8份卤干子", "expected_type": "income", "expected_total_yuan": 284.0},
+  {"id": "V15", "text": "买香菇豆干花了四十五块，买葱蒜花了十八块五", "expected_type": "expense", "expected_total_yuan": 63.5}
+]
